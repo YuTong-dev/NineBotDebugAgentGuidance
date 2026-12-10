@@ -1,0 +1,21 @@
+# 证据原件：不要提交
+private-evidence/
+*.bin
+*.fw
+*.pcapng
+*.pcap
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.bplist
+syslog*.log
+out/
+app_docs/
+
+# 本机垃圾
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+Thumbs.db

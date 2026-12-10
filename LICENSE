@@ -1,0 +1,19 @@
+CC BY-NC-ND 4.0
+Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International
+
+https://creativecommons.org/licenses/by-nc-nd/4.0/
+
+你可以：阅读、复制、**原样**非商业转载（须署名）。
+你不可以：商业使用；改写（翻译、节选重组、改编、修改后再发布）；抹去署名。
+
+`code/` 下的脚本同样适用本许可，仅供阅读与运行。
+**例外**：`code/nbtea.py` 为 MIT 许可，见 `LICENSES/MIT.txt`。
+
+按现状（AS IS）提供，不提供任何担保。使用风险自负。
+本仓库可能随时修改或删除。
+
+---
+
+来源说明：`docs/05-container-format.md` 中的容器格式认知参考了
+NinebotDebug（MIT，Copyright (c) 2026 ReaWork，https://github.com/EVWD1337/NinebotDebug）。
+本仓库未复制其源码、参数或固件。
