@@ -31,6 +31,42 @@ def looks_tea(b):
     return nbtea is not None
 
 
+def parse_raw(d, outdir):
+    """Parse a `RAW ` container (DIS / dashboard-controller MCU firmware).
+
+    Layout (verified on two independent builds):
+        0x00  "RAW "                      magic
+        0x04  5-byte ASCII tag            model/family, e.g. "24X03", "MZMIX"
+        0x0c  u32 LE                      image size
+        0x10  u32 LE                      CRC32 of the image
+        0x18  u32 LE                      header size (usually 1024)
+        hdr   image                       raw MCU firmware
+        ...   4 bytes zero padding
+    """
+    import zlib
+    tag = d[4:9].decode("latin1", "replace")
+    size, crc = struct.unpack_from("<I", d, 0x0c)[0], struct.unpack_from("<I", d, 0x10)[0]
+    hdr = struct.unpack_from("<I", d, 0x18)[0] or 1024
+    print(f"tag          : {tag!r}")
+    print(f"image size   : {size}")
+    print(f"header size  : {hdr}")
+    print(f"crc32 (hdr)  : {crc:#010x}")
+    img = d[hdr:hdr + size]
+    if len(img) != size:
+        print(f"  !! truncated: got {len(img)} of {size} bytes")
+        return 1
+    out = os.path.join(outdir, f"{tag}_v{size}.bin")
+    os.makedirs(outdir, exist_ok=True)
+    with open(out, "wb") as f:
+        f.write(img)
+    got = zlib.crc32(img) & 0xFFFFFFFF
+    ok = got == crc
+    print(f"  image      -> {out}")
+    print(f"  crc32 (img) : {got:#010x}  {'OK' if ok else 'MISMATCH'}")
+    print("all checks passed" if ok else "CRC VERIFICATION FAILED")
+    return 0 if ok else 2
+
+
 def parse_d2x5(d, outdir):
     print('magic        :', d[:4].decode('latin1'))
     print('marker       :', d[4:12].hex())
@@ -91,10 +127,10 @@ def main():
         except Exception as e:
             print('tea decrypt failed:', e)
             return 1
+    if data[:4] == b'RAW ':
+        return parse_raw(data, outdir)
     if data[:4] != b'D2X5':
-        print('not a D2X5 container; head =', data[:16].hex())
-        if data[:3] == b'RAW':
-            print('looks like a RAW (DIS/TFT) container of the NinebotDebug family:', data[:12])
+        print('unknown container; head =', data[:16].hex())
         return 1
     return parse_d2x5(data, outdir)
 

@@ -180,3 +180,48 @@ python identify.py candidate.bin
 - 可以提交：格式说明、魔数、字段布局、校验算法思路、大小关系公式
 - 若容器里有序列号/密钥/证书，**只记录"存在该字段"，不要贴内容**
 - 发现签名/校验可被绕过时，优先负责任披露，而不是公开 PoC
+
+---
+
+## 8. 另一种形态：`RAW ` 容器（单镜像 MCU 固件）
+
+同一个 App 下发的固件**不一定**都是 `D2X5 + zipfs`。小体积的控制器（仪表、MCU 类）
+常见另一种更简单的形态——外壳解开后是 `RAW ` 头 + 一整块裸镜像：
+
+```
+偏移    内容                        说明
+0x000   "RAW "                      魔数
+0x004   5 字节 ASCII 型号/系列码     例如 <TAG>
+0x00c   u32 LE 镜像字节数
+0x010   u32 LE 镜像的 CRC32          ← 关键校验
+0x018   u32 LE 头部长度（通常 1024）
+0x400   镜像本体（裸 MCU 固件）
+尾部    4 字节 0x00000000           padding
+```
+
+判定方法：
+
+```bash
+python code/unpack_d2x5.py fw.bin
+# -> tag = '<TAG>' / image size = ... / crc32 (hdr) = 0x... / crc32 (img) OK
+```
+
+与 `D2X5` 的差异（对流程影响很大）：
+
+| | `D2X5`（NuttX 类） | `RAW `（MCU 类） |
+|---|---|---|
+| 大小 | 几 MB | 几百 KB |
+| 载荷 | zipfs（多个镜像 + `.md5`） | 单块镜像 |
+| 第 3 层校验 | 容器内逐文件 md5 | **无**（只有头部 CRC32） |
+| 判定特征 | 头部 `D2X5` | 解开后 `RAW ` |
+
+于是**校验链变成两层**：① 文件 md5 == 服务端 md5；② 头部 CRC32 == `crc32(镜像)`。
+第 ② 层用 Python 两行就能验：
+
+```python
+size, crc = struct.unpack_from('<I', d, 0x0c)[0], struct.unpack_from('<I', d, 0x10)[0]
+assert zlib.crc32(d[0x400:0x400+size]) & 0xffffffff == crc
+```
+
+> 判据：镜像里能 grep 到裸机 MCU 的字符串（`ACM2 Compatible MCU`、`uart %d opened.` 之类），
+> 而不是 `NuttX`。这说明是单核 MCU 固件，别再找 zipfs 了。

@@ -37,7 +37,7 @@ code/     脚本（环境自检、日志抓取、沙盒探测、缓存扫描、p
 | [code/find_ota_url_in_app_cache.py](code/find_ota_url_in_app_cache.py) | **核心**：扫 `Documents/` 里的缓存 SQLite，抽 URL / md5 |
 | [code/extract_fw_from_pcap.py](code/extract_fw_from_pcap.py) | 兜底：pcapng → TCP 重组 → 找固件魔数导出 |
 | [code/nbtea.py](code/nbtea.py) | 容器识别 / TEA 外壳解密（**MIT**，见下） |
-| [code/unpack_d2x5.py](code/unpack_d2x5.py) | 解 D2X5 容器 + zipfs，逐个校验镜像 md5 |
+| [code/unpack_d2x5.py](code/unpack_d2x5.py) | 解 `D2X5`+zipfs **或** `RAW ` 容器，逐层校验 |
 
 ---
 
