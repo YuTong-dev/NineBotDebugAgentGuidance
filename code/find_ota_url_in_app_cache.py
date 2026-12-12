@@ -85,8 +85,20 @@ def pick_columns(cols):
     return key_cols or ([cols[0]] if cols else []), blob_cols or cols
 
 
+#: part codes are usually an all-caps path segment, e.g. .../blueEncrypt/TFT/<sn>/...
+PART_SEG_RE = re.compile(r"^[A-Z]{2,6}$")
+
+
+def part_from_url(url):
+    """Extract the module code from a URL path (DIS / TFT / MCU ...), or None."""
+    for seg in url.split("?")[0].split("/")[3:]:
+        if PART_SEG_RE.match(seg):
+            return seg
+    return None
+
+
 def scan_blob(blob, verbose):
-    """Yield ('url'|'md5'|'sha256'|'token', text) for things worth reporting."""
+    """Yield ('url'|'part'|'md5'|'sha256'|'token', text) for things worth reporting."""
     if not isinstance(blob, (bytes, bytearray)):
         return
     seen = set()
@@ -95,6 +107,9 @@ def scan_blob(blob, verbose):
         if u not in seen:
             seen.add(u)
             yield "url", u
+            part = part_from_url(u)
+            if part:
+                yield "part", part
     for m in PRINTABLE.finditer(blob):
         s = m.group(0)
         stripped = s.strip()
@@ -159,6 +174,9 @@ def main():
                             urls_total += 1
                             print(f"     URL   {text}")
                             emitted = True
+                        elif kind == "part":
+                            print(f"       part  {text}")
+                            emitted = True
                         elif args.verbose:
                             print(f"     {kind:<6} {text}")
                             emitted = True
@@ -170,7 +188,9 @@ def main():
     print(f"done. {urls_total} URL(s) found.")
     if urls_total:
         print("tip: a firmware link usually lives on a cloud-storage host, has a signed query "
-              "string (e.g. X-Amz-Expires=<seconds>) and points at a *.bin/.fw file — download it "
+              "string (e.g. X-Amz-Expires=<seconds>) and points at a *.bin/*.fw file. The "
+              "part lines show the module code taken from the link path (DIS / TFT / ...), so you can "
+              "modules apart — download it "
               "right away, and compare its md5 with the 'md5' field cached in the same record.")
     return 0
 
